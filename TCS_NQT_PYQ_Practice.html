@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCS NQT Verbal — PYQ Practice Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B4332; --ink-2:#123024; --sage:#74A57F; --sage-l:#EAF2EC;
+    --coral:#E85D4C; --coral-l:#FBE7E3; --paper:#F4F6F4; --card:#FFFFFF;
+    --text:#23312B; --mute:#5B6B63; --line:#E1E8E3;
+    --ring-track:#DCE7E0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--text);font-family:'Inter',sans-serif;}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 60px;}
+  header.top{padding:6px 0 22px;border-bottom:1px solid var(--line);margin-bottom:22px;}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--sage);text-transform:uppercase;}
+  header.top h1{font-size:clamp(26px,4vw,36px);font-weight:700;color:var(--ink);margin:6px 0 4px;}
+  header.top p{margin:0;color:var(--mute);font-size:14.5px;}
+
+  nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px;}
+  nav.tabs button{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:10px 18px;cursor:pointer;transition:all .15s ease;
+  }
+  nav.tabs button:hover{border-color:var(--sage);}
+  nav.tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  nav.tabs button:focus-visible{outline:2px solid var(--coral);outline-offset:2px;}
+
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-bottom:18px;}
+  .muted{color:var(--mute);}
+  .row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+  .col{flex:1;min-width:260px;}
+
+  .timerbox{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .ring{width:130px;height:130px;transform:rotate(-90deg);}
+  .ring circle{fill:none;stroke-width:9;}
+  .ring .track{stroke:var(--ring-track);}
+  .ring .prog{stroke:var(--ink);stroke-linecap:round;transition:stroke-dashoffset 1s linear;}
+  .ring.warn .prog{stroke:var(--coral);}
+  .ring-wrap{position:relative;width:130px;height:130px;}
+  .ring-time{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:24px;color:var(--ink);
+  }
+  .ring.warn ~ .ring-time, .ring-wrap.warn .ring-time{color:var(--coral);}
+  .timer-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600;}
+
+  .progress-tag{display:inline-block;background:var(--sage-l);color:var(--ink);font-weight:600;font-size:12.5px;
+    padding:5px 12px;border-radius:999px;margin-bottom:14px;}
+
+  .sentence{font-size:19px;line-height:1.55;margin:14px 0 20px;}
+  .blank{border-bottom:2px solid var(--ink);padding:0 4px;font-weight:600;}
+
+  input[type=text], textarea{
+    width:100%;font-family:'Inter',sans-serif;font-size:15px;color:var(--text);
+    border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;
+  }
+  input[type=text]:focus, textarea:focus{outline:none;border-color:var(--ink);}
+  textarea{min-height:150px;resize:vertical;line-height:1.6;}
+
+  button.primary{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14.5px;color:#fff;background:var(--ink);
+    border:none;border-radius:10px;padding:12px 22px;cursor:pointer;transition:background .15s;
+  }
+  button.primary:hover{background:var(--ink-2);}
+  button.primary:disabled{background:#B7C4BC;cursor:not-allowed;}
+  button.ghost{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;color:var(--ink);background:transparent;
+    border:1.5px solid var(--line);border-radius:10px;padding:11px 20px;cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--ink);}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+
+  .passage-box{background:var(--sage-l);border:1px solid var(--sage);border-radius:12px;padding:20px 22px;
+    font-style:italic;font-size:16px;line-height:1.65;margin-bottom:16px;}
+  .hidden-box{background:#F0F0EE;border:1.5px dashed var(--line);border-radius:12px;padding:22px;
+    text-align:center;color:var(--mute);font-size:14px;margin-bottom:16px;}
+
+  .anchor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0;}
+  .anchor{background:var(--ink);color:#fff;border-radius:10px;padding:12px 10px;text-align:center;}
+  .anchor b{display:block;font-family:'Fraunces',serif;font-size:17px;margin-bottom:3px;}
+  .anchor span{font-size:11.5px;color:#DDEBE2;}
+  @media(max-width:640px){.anchor-grid{grid-template-columns:repeat(2,1fr);}}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;}
+  @media(max-width:700px){.compare{grid-template-columns:1fr;}}
+  .compare .block{background:#FAFBFA;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.55;}
+  .compare .block h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);}
+
+  .prompt-select{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+  .prompt-select button{
+    text-align:left;flex:1;min-width:240px;background:#fff;border:1.5px solid var(--line);border-radius:12px;
+    padding:14px 16px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .prompt-select button:hover{border-color:var(--sage);}
+  .prompt-select button.chosen{border-color:var(--ink);background:var(--sage-l);}
+  .prompt-select .tag{font-size:11px;font-weight:700;color:var(--coral);text-transform:uppercase;letter-spacing:.05em;}
+  .prompt-select p{margin:6px 0 0;font-size:13.5px;color:var(--text);font-style:italic;}
+
+  .wordcount{font-size:13px;color:var(--mute);margin-top:8px;}
+  .wordcount b{color:var(--ink);}
+
+  .checklist{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px;}
+  .checklist li{padding:6px 0 6px 26px;position:relative;color:var(--text);}
+  .checklist li:before{content:"✓";position:absolute;left:0;color:var(--sage);font-weight:700;}
+
+  .summary-table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px;}
+  .summary-table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);
+    padding:8px 10px;border-bottom:1px solid var(--line);}
+  .summary-table td{padding:9px 10px;border-bottom:1px solid var(--line);}
+  .summary-table tr td:nth-child(2){color:var(--coral);font-weight:600;}
+  .ok{color:var(--sage) !important;}
+
+  .instruction-screen{text-align:center;padding:40px 20px;}
+  .instruction-screen .num{font-family:'Fraunces',serif;font-size:44px;color:var(--sage);font-weight:700;}
+  .stage-note{font-size:13px;color:var(--mute);margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">TCS NQT · PYQ-based practice</div>
+    <h1>Verbal Ability — PYQ Practice Lab</h1>
+    <p>Questions modelled on actual TCS NQT 2026 verbal recordings. Same timing as the real assessment — practice each segment alone, or run the Full Mock end-to-end.</p>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="sentence" class="active">Sentence Completion</button>
+    <button data-tab="passage">Passage Recall</button>
+    <button data-tab="email">Email Writing</button>
+    <button data-tab="mock">Full Mock</button>
+  </nav>
+
+  <!-- SENTENCE COMPLETION -->
+  <section id="panel-sentence" class="panel active">
+    <div class="card" id="sentence-card"></div>
+  </section>
+
+  <!-- PASSAGE RECALL -->
+  <section id="panel-passage" class="panel">
+    <div class="card" id="passage-card"></div>
+  </section>
+
+  <!-- EMAIL WRITING -->
+  <section id="panel-email" class="panel">
+    <div class="card" id="email-card"></div>
+  </section>
+
+  <!-- FULL MOCK -->
+  <section id="panel-mock" class="panel">
+    <div class="card" id="mock-card"></div>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- DATA BANKS ---------------- */
+const SENTENCES = [
+  {text:"______ leaving the office, please switch off all the lights.", answer:"Before"},
+  {text:"She completed the assignment ______ the deadline.", answer:"before"},
+  {text:"______ finishing his lunch, he returned to work.", answer:"After"},
+  {text:"The meeting was postponed ______ heavy rainfall.", answer:"due to"},
+  {text:"______ he was tired, he continued working.", answer:"Although"},
+  {text:"The employee was praised ______ his dedication and hard work.", answer:"for"},
+  {text:"Please check the document carefully ______ submitting.", answer:"before"},
+  {text:"The project was completed successfully ______ the team's efforts.", answer:"because of"},
+  {text:"______ the power failure, the presentation was delayed.", answer:"Due to"},
+  {text:"She arrived at the station ______ time.", answer:"on"},
+  {text:"The manager appreciated the team ______ achieving the target.", answer:"for"},
+  {text:"______ completing the training, employees will receive certificates.", answer:"After"},
+  {text:"He could not attend the meeting ______ he was unwell.", answer:"because"},
+  {text:"The company organised a workshop ______ improve employee skills.", answer:"to"},
+  {text:"The weather was unfavourable, ______ the event continued as planned.", answer:"although"},
+  {text:"Employees should remain attentive ______ the training session.", answer:"during"},
+  {text:"The customer was satisfied ______ the quality of service provided.", answer:"with"},
+  {text:"You may contact the support team ______ you require assistance.", answer:"whenever"},
+  {text:"The report must be reviewed ______ it is submitted to the client.", answer:"before"},
+  {text:"Many analysts remained ______ about the company's growth projections.", answer:"skeptical"},
+  {text:"The audit revealed several ______ flaws in the system design.", answer:"inherent"},
+  {text:"The negotiation process turned out to be far more ______ than expected.", answer:"complex"},
+  {text:"The new policy aims to ______ concerns among investors.", answer:"ease"},
+  {text:"His constant ______ of the question frustrated the interviewer.", answer:"evasion"},
+  {text:"Delays in shipment will only ______ customer dissatisfaction.", answer:"worsen"},
+  {text:"The report was based on ______ rather than verified data.", answer:"assumptions"},
+  {text:"The announcement caused considerable ______ among employees.", answer:"confusion"},
+  {text:"Critics argued that the plan was fundamentally ______.", answer:"flawed"},
+  {text:"She could barely ______ the details of the meeting.", answer:"recall"},
+  {text:"Handling client complaints requires a ______ approach.", answer:"delicate"},
+  {text:"He handled the layoffs with remarkable ______.", answer:"tact"},
+  {text:"The claim still needs independent ______.", answer:"validation"},
+  {text:"The training focused on improving operational ______.", answer:"efficiency"},
+  {text:"She ______ to the office every day by metro.", answer:"goes"},
+  {text:"They ______ football at the ground yesterday evening.", answer:"played"},
+  {text:"We have been ______ for the results for two hours.", answer:"waiting"},
+  {text:"He is ______ than his elder brother.", answer:"taller"},
+  {text:"She ______ writing the report when the call came in.", answer:"was"},
+  {text:"I have not ______ him since we graduated.", answer:"seen"},
+  {text:"If it rains tomorrow, we ______ postpone the outing.", answer:"will"},
+];
+
+const PASSAGES = [
+  {
+    text:"Ravi, a curious boy from a small village, found an old rusted key while playing near the river behind his house. Instead of ignoring it, he spent the whole afternoon trying every lock he could find in the village, until an elderly neighbour recognised it as belonging to a forgotten storeroom behind the old school. Inside, Ravi discovered a stack of ancient books that had not been opened in decades. He carried them home carefully and began reading one every evening.",
+    who:"Ravi, the elderly neighbour",
+    what:"finding an old key near the river",
+    why:"the key opens a forgotten storeroom full of ancient books",
+    how:"Ravi takes the books home and starts reading them"
+  },
+  {
+    text:"Mira had dreamed of opening her own bakery ever since she baked her first loaf of bread at the age of twelve. After years of working in other people's kitchens and saving every spare rupee, she finally signed the lease on a small shop in a busy street of the city. On opening day, she was nervous that no one would come, but by noon a queue had formed outside, drawn by the smell of fresh cinnamon rolls. Mira realised her years of patience had finally paid off.",
+    who:"Mira",
+    what:"opening her own bakery in the city",
+    why:"years of saving and working in other kitchens finally pay off",
+    how:"a queue forms on opening day and her dream is realised"
+  },
+  {
+    text:"A group of children were playing cricket on a sunny afternoon in an open ground near their colony. The match was tied, and the youngest boy was about to bowl the final over, when a stray dog suddenly ran onto the pitch chasing the ball. The children burst out laughing as the dog proudly carried the ball away, refusing to give it back. The match ended without a winner, but the children agreed it was the most memorable game they had ever played.",
+    who:"a group of children, a stray dog",
+    what:"a cricket match in the colony ground",
+    why:"a dog interrupts the final over by stealing the ball",
+    how:"the match ends without a winner but becomes memorable"
+  },
+  {
+    text:"The moment the school bell rang for recess, students poured out of every classroom, rushing toward the playground and the water tap near the corridor. Some ran straight for the swings, while others lined up impatiently at the tap, splashing water on their friends instead of drinking it. A teacher on duty called out for order, but her voice was lost in the noise of laughter and shouting. Within minutes, the entire playground was full of energy that had been building up since morning.",
+    who:"the students, a teacher on duty",
+    what:"the rush to the playground and water tap at recess",
+    why:"pent-up energy from the morning classes is released all at once",
+    how:"the playground fills with noise despite the teacher's call for order"
+  },
+  {
+    text:"A small manufacturing unit on the outskirts of the city faced repeated power cuts every afternoon, which slowed down production and frustrated the workers. The unit's owner decided to invest in a set of solar panels instead of complaining to the electricity board any further. Within three months, the panels covered nearly half the unit's daily power needs, and the afternoon shutdowns stopped completely. Workers who had once dreaded the midday power cuts now finished their shifts on schedule.",
+    who:"the unit owner, the workers",
+    what:"repeated afternoon power cuts at a manufacturing unit",
+    why:"the owner installs solar panels instead of relying on the electricity board",
+    how:"production stabilises and shifts finish on schedule"
+  },
+  {
+    text:"During his first week at a new company, Arjun was asked to present a project update to senior managers with almost no preparation time. Rather than panicking, he spent his lunch break organising his notes into three simple points and rehearsing them silently at his desk. When his turn came, he spoke clearly and answered every question with confidence. After the meeting, his manager told him the update was one of the clearest the team had seen in months.",
+    who:"Arjun, his manager, senior managers",
+    what:"an unprepared project update in his first week",
+    why:"Arjun uses his lunch break to organise notes into three points",
+    how:"his manager calls the update one of the clearest in months"
+  }
+];
+
+const EMAILS = [
+  {
+    tag:"Scenario 1 · Recommendation for promotion",
+    prompt:"Write an email to your manager recommending a colleague for a promotion, based on their consistent performance over the past year.",
+    model:"Dear [Manager's name], I am writing to recommend [colleague's name] for promotion to [role/level]. Over the past year, they have consistently delivered high-quality work, taken ownership of key projects, and supported the wider team well beyond their current role. Their recent contribution to [specific project or achievement] is a strong example of the impact they have had. I believe a promotion would recognise this contribution and motivate them to take on greater responsibility. I would be happy to discuss this further at your convenience. Thank you for considering this recommendation."
+  },
+  {
+    tag:"Scenario 2 · Employee of the Year nomination",
+    prompt:"Write a formal email nominating a colleague for the 'Employee of the Year' award, highlighting their key achievements.",
+    model:"Dear [Committee/Manager's name], I am writing to formally nominate [colleague's name] for the Employee of the Year award. Throughout the past year, they have demonstrated exceptional dedication, consistently going beyond their assigned responsibilities to support the team and deliver results. Their leadership during [specific project or situation] stood out for its impact on the wider organisation. I believe their contribution reflects the values this award is meant to recognise, and I strongly encourage the committee to consider their nomination. Please let me know if any further information is needed."
+  }
+];
+
+/* ---------------- UTILITIES ---------------- */
+function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return String(m).padStart(2,'0')+":"+String(s).padStart(2,'0'); }
+function wordCount(t){ const m=t.trim().match(/\S+/g); return m?m.length:0; }
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function ringHTML(id, size){
+  const r=54, c=2*Math.PI*r;
+  return `<div class="ring-wrap" id="${id}-wrap">
+    <svg class="ring" id="${id}" viewBox="0 0 120 120">
+      <circle class="track" cx="60" cy="60" r="${r}"></circle>
+      <circle class="prog" id="${id}-prog" cx="60" cy="60" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="0"></circle>
+    </svg>
+    <div class="ring-time" id="${id}-time">--:--</div>
+  </div>`;
+}
+function setRing(id, remaining, total){
+  const r=54, c=2*Math.PI*r;
+  const prog = document.getElementById(id+"-prog");
+  const timeEl = document.getElementById(id+"-time");
+  const wrapEl = document.getElementById(id+"-wrap");
+  const frac = Math.max(0, remaining/total);
+  prog.setAttribute("stroke-dashoffset", c*(1-frac));
+  timeEl.textContent = fmt(Math.max(0,remaining));
+  if(frac <= 0.2){ wrapEl.classList.add("warn"); prog.classList.add("prog"); }
+  else { wrapEl.classList.remove("warn"); }
+}
+
+class Countdown{
+  constructor(totalSeconds, ringId, onTick, onDone){
+    this.total=totalSeconds; this.remaining=totalSeconds; this.ringId=ringId;
+    this.onTick=onTick||function(){}; this.onDone=onDone||function(){};
+    this.id=null;
+  }
+  start(){
+    setRing(this.ringId, this.remaining, this.total);
+    this.onTick(this.remaining);
+    this.id=setInterval(()=>{
+      this.remaining--;
+      setRing(this.ringId, this.remaining, this.total);
+      this.onTick(this.remaining);
+      if(this.remaining<=0){ this.stop(); this.onDone(); }
+    },1000);
+  }
+  stop(){ if(this.id){ clearInterval(this.id); this.id=null; } }
+}
+
+/* ---------------- TABS ---------------- */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ================= SENTENCE COMPLETION MODULE ================= */
+function buildSentenceModule(mountId, opts){
+  opts = opts || {};
+  const count = opts.count || SENTENCES.length;
+  const mount = document.getElementById(mountId);
+  let queue = shuffle(SENTENCES).slice(0, count);
+  let idx = 0;
+  let answers = [];
+  let timer = null;
+
+  function renderItem(){
+    const item = queue[idx];
+    mount.innerHTML = `
+      <div class="progress-tag">Item ${idx+1} of ${queue.length}</div>
+      <div class="row">
+        <div class="col">
+          <div class="sentence">${item.text.replace('______','<span class="blank">______</span>')}</div>
+          <input type="text" id="sc-input" placeholder="Type one word…" autocomplete="off">
+          <div class="btnrow">
+            <button class="primary" id="sc-submit">Submit &amp; Next</button>
+            <button class="ghost" id="sc-skip">Skip</button>
+          </div>
+        </div>
+        <div class="col" style="max-width:150px;margin:0 auto;">
+          <div class="timerbox">
+            ${ringHTML('sc-ring')}
+            <div class="timer-label">25 seconds</div>
+          </div>
+        </div>
+      </div>`;
+    const input = document.getElementById('sc-input');
+    input.focus();
+    input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); advance(); } });
+    document.getElementById('sc-submit').addEventListener('click', advance);
+    document.getElementById('sc-skip').addEventListener('click', ()=>advance(true));
+
+    timer = new Countdown(25, 'sc-ring', null, ()=>advance(true));
+    timer.start();
+  }
+
+  function advance(skipped){
+    if(timer) timer.stop();
+    const input = document.getElementById('sc-input');
+    const given = skipped ? '' : (input ? input.value.trim() : '');
+    answers.push({text: queue[idx].text, expected: queue[idx].answer, given: given});
+    idx++;
+    if(idx < queue.length){ renderItem(); }
+    else { renderSummary(); }
+  }
+
+  function renderSummary(){
+    let correct = 0;
+    let rows = answers.map(a=>{
+      const isMatch = a.given.toLowerCase().includes(a.expected.toLowerCase()) || a.expected.toLowerCase().includes(a.given.toLowerCase());
+      if(a.given && isMatch) correct++;
+      return `<tr><td>${a.given? a.given : '<span class="muted">(blank)</span>'}</td><td class="${(a.given&&isMatch)?'ok':''}">${a.expected}</td></tr>`;
+    }).join('');
+    mount.innerHTML = `
+      <h3 style="margin-top:0;">Round complete</h3>
+      <p class="muted">You answered ${correct} of ${answers.length} close to the model word. Exact wording matters less than grammatical fit — review any you missed below.</p>
+      <table class="summary-table">
+        <tr><th>Your answer</th><th>Model answer</th></tr>
+        ${rows}
+      </table>
+      <div class="btnrow"><button class="primary" id="sc-restart">${opts.mock ? 'Continue to Passage Recall' : 'Practice again'}</button></div>`;
+    document.getElementById('sc-restart').addEventListener('click', ()=>{
+      if(opts.mock){ if(opts.onComplete) opts.onComplete(); return; }
+      queue = shuffle(SENTENCES).slice(0, count); idx=0; answers=[]; renderItem();
+    });
+  }
+
+  renderItem();
+  return { cleanup(){ if(timer) timer.stop(); } };
+}
+
+/* ================= PASSAGE RECALL MODULE ================= */
+function buildPassageModule(mountId, opts){
+  opts = opts || {};
+  const list = opts.passages || PASSAGES;
+  const mount = document.getElementById(mountId);
+  let idx = 0;
+  let timer = null;
+
+  function renderRead(){
+    const p = list[idx];
+    mount.innerHTML = `
+      <div class="progress-tag">Passage ${idx+1} of ${list.length} · Reading phase</div>
+      <div class="row">
+        <div class="col">
+          <div class="passage-box">${p.text}</div>
+          <p class="muted" style="font-size:13px;">Hunt for WHO / WHAT / WHY / HOW — don't try to memorise word-for-word.</p>
+        </div>
+        <div class="col" style="max-width:150px;margin:0 auto;">
+          <div class="timerbox">
+            ${ringHTML('pr-ring')}
+            <div class="timer-label">30 seconds</div>
+          </div>
+        </div>
+      </div>`;
+    timer = new Countdown(30, 'pr-ring', null, renderWrite);
+    timer.start();
+  }
+
+  function renderWrite(){
+    const p = list[idx];
+    mount.innerHTML = `
+      <div class="progress-tag">Passage ${idx+1} of ${list.length} · Writing phase</div>
+      <div class="row">
+        <div class="col">
+          <div class="hidden-box">Passage hidden — reconstruct it below, in your own words.</div>
+          <textarea id="pr-input" placeholder="Rebuild the passage here…"></textarea>
+          <div class="anchor-grid">
+            <div class="anchor"><b>WHO</b><span>the characters</span></div>
+            <div class="anchor"><b>WHAT</b><span>the one event</span></div>
+            <div class="anchor"><b>WHY</b><span>the twist / result</span></div>
+            <div class="anchor"><b>HOW</b><span>the tone / ending</span></div>
+          </div>
+          <div class="btnrow"><button class="primary" id="pr-submit">Submit</button></div>
+        </div>
+        <div class="col" style="max-width:150px;margin:0 auto;">
+          <div class="timerbox">
+            ${ringHTML('pr-ring')}
+            <div class="timer-label">90 seconds</div>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('pr-input').focus();
+    document.getElementById('pr-submit').addEventListener('click', ()=>{ if(timer) timer.stop(); renderReview(); });
+    timer = new Countdown(90, 'pr-ring', null, renderReview);
+    timer.start();
+  }
+
+  function renderReview(){
+    if(timer) timer.stop();
+    const p = list[idx];
+    const inputEl = document.getElementById('pr-input');
+    const mine = inputEl ? inputEl.value.trim() : '';
+    mount.innerHTML = `
+      <div class="progress-tag">Passage ${idx+1} of ${list.length} · Self-check</div>
+      <div class="compare">
+        <div class="block"><h4>Original</h4>${p.text}</div>
+        <div class="block"><h4>Your reconstruction (${wordCount(mine)} words)</h4>${mine ? mine.replace(/\n/g,'<br>') : '<span class="muted">(nothing written)</span>'}</div>
+      </div>
+      <div class="anchor-grid">
+        <div class="anchor"><b>WHO</b><span>${p.who}</span></div>
+        <div class="anchor"><b>WHAT</b><span>${p.what}</span></div>
+        <div class="anchor"><b>WHY</b><span>${p.why}</span></div>
+        <div class="anchor"><b>HOW</b><span>${p.how}</span></div>
+      </div>
+      <div class="btnrow">
+        <button class="primary" id="pr-next">${idx < list.length-1 ? 'Next passage' : (opts.mock ? 'Continue to Email Writing' : 'Restart set')}</button>
+      </div>`;
+    document.getElementById('pr-next').addEventListener('click', ()=>{
+      if(idx < list.length-1){ idx++; renderRead(); return; }
+      if(opts.mock){ if(opts.onComplete) opts.onComplete(); return; }
+      idx=0; renderRead();
+    });
+  }
+
+  renderRead();
+  return { cleanup(){ if(timer) timer.stop(); } };
+}
+
+/* ================= EMAIL WRITING MODULE ================= */
+function buildEmailModule(mountId, opts){
+  opts = opts || {};
+  const list = opts.emails || EMAILS;
+  const mount = document.getElementById(mountId);
+  let chosen = 0;
+  let timer = null;
+
+  function renderPicker(){
+    mount.innerHTML = `
+      <h3 style="margin-top:0;">Choose a prompt</h3>
+      <div class="prompt-select">
+        ${list.map((e,i)=>`<button data-i="${i}" class="${i===0?'chosen':''}"><span class="tag">${e.tag}</span><p>${e.prompt}</p></button>`).join('')}
+      </div>
+      <div class="btnrow"><button class="primary" id="em-start">Start — 9:00 on the clock</button></div>`;
+    mount.querySelectorAll('.prompt-select button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        chosen = parseInt(b.dataset.i,10);
+        mount.querySelectorAll('.prompt-select button').forEach(x=>x.classList.remove('chosen'));
+        b.classList.add('chosen');
+      });
+    });
+    document.getElementById('em-start').addEventListener('click', renderWrite);
+  }
+
+  function renderWrite(){
+    const e = list[chosen];
+    mount.innerHTML = `
+      <div class="progress-tag">${e.tag}</div>
+      <div class="row">
+        <div class="col">
+          <p style="font-style:italic;">${e.prompt}</p>
+          <textarea id="em-input" placeholder="Write your email here…"></textarea>
+          <div class="wordcount">Word count: <b id="em-count">0</b> · minimum 100</div>
+          <div class="btnrow"><button class="primary" id="em-submit">Submit</button></div>
+        </div>
+        <div class="col" style="max-width:150px;margin:0 auto;">
+          <div class="timerbox">
+            ${ringHTML('em-ring')}
+            <div class="timer-label">9 minutes</div>
+          </div>
+        </div>
+      </div>`;
+    const input = document.getElementById('em-input');
+    input.focus();
+    input.addEventListener('input', ()=>{ document.getElementById('em-count').textContent = wordCount(input.value); });
+    document.getElementById('em-submit').addEventListener('click', ()=>{ if(timer) timer.stop(); renderReview(); });
+    timer = new Countdown(540, 'em-ring', null, renderReview);
+    timer.start();
+  }
+
+  function renderReview(){
+    if(timer) timer.stop();
+    const e = list[chosen];
+    const inputEl = document.getElementById('em-input');
+    const mine = inputEl ? inputEl.value.trim() : '';
+    mount.innerHTML = `
+      <div class="progress-tag">Self-check</div>
+      <div class="compare">
+        <div class="block"><h4>Your email (${wordCount(mine)} words)</h4>${mine ? mine.replace(/\n/g,'<br>') : '<span class="muted">(nothing written)</span>'}</div>
+        <div class="block"><h4>Model opening (SCAB structure)</h4>${e.model}</div>
+      </div>
+      <ul class="checklist">
+        <li>Situation acknowledged in the first line</li>
+        <li>Context given in 2-3 lines</li>
+        <li>A clear, single Ask</li>
+        <li>Polite Bow-out and sign-off</li>
+        <li>At least 100 words, complete sentences</li>
+      </ul>
+      <div class="btnrow"><button class="primary" id="em-restart">${opts.mock ? 'Finish mock' : 'Try another prompt'}</button></div>`;
+    document.getElementById('em-restart').addEventListener('click', ()=>{
+      if(opts.mock){ if(opts.onComplete) opts.onComplete(); return; }
+      renderPicker();
+    });
+  }
+
+  renderPicker();
+  return { cleanup(){ if(timer) timer.stop(); } };
+}
+
+/* ---------------- INTRO / START SCREENS ---------------- */
+function introScreen(mountId, opts){
+  const mount = document.getElementById(mountId);
+  mount.innerHTML = `
+    <div class="instruction-screen">
+      <div class="num">${opts.icon}</div>
+      <h2 style="margin:6px 0 4px;">${opts.title}</h2>
+      <p class="muted">${opts.sub}</p>
+      <ul class="checklist" style="text-align:left;max-width:360px;margin:16px auto 0;">
+        ${opts.points.map(p=>`<li>${p}</li>`).join('')}
+      </ul>
+      <div class="btnrow" style="justify-content:center;margin-top:20px;">
+        <button class="primary" id="${mountId}-start">${opts.label || 'Start'}</button>
+      </div>
+    </div>`;
+  document.getElementById(mountId+'-start').addEventListener('click', opts.onStart);
+}
+
+function startSentencePanel(){
+  introScreen('sentence-card', {
+    icon:'A',
+    title:'Sentence Completion',
+    sub:'25 seconds per item. One word, first instinct wins.',
+    points:[
+      'Read the full sentence before typing',
+      'Ask: noun, verb, or preposition?',
+      'Never leave a blank empty — a guess can still score',
+      `${SENTENCES.length} PYQ-style items in this set`
+    ],
+    onStart: ()=>buildSentenceModule('sentence-card')
+  });
+}
+function startPassagePanel(){
+  introScreen('passage-card', {
+    icon:'B',
+    title:'Passage Recall',
+    sub:'30 seconds to read, then it vanishes. 90 seconds to rebuild it in your own words.',
+    points:[
+      'Hunt for WHO, WHAT, WHY, HOW while reading',
+      'Do not try to memorise word-for-word',
+      'Write in your own words once the timer starts',
+      `${PASSAGES.length} PYQ-style passages in this set`
+    ],
+    onStart: ()=>buildPassageModule('passage-card')
+  });
+}
+function startEmailPanel(){
+  introScreen('email-card', {
+    icon:'C',
+    title:'Email Writing',
+    sub:'9 minutes, minimum 100 words, complete sentences.',
+    points:[
+      'Use SCAB: Situation, Context, Ask, Bow out',
+      'Aim for 120-140 words as a safety buffer',
+      'Pick a scenario on the next screen',
+      'Completeness beats word count'
+    ],
+    onStart: ()=>buildEmailModule('email-card')
+  });
+}
+
+/* ---------------- INIT STANDALONE PANELS ---------------- */
+startSentencePanel();
+startPassagePanel();
+startEmailPanel();
+
+/* ================= FULL MOCK ================= */
+const mockMount = document.getElementById('mock-card');
+function mockInstruction(title, sub, num, onNext, label){
+  mockMount.innerHTML = `
+    <div class="instruction-screen">
+      <div class="num">${num}</div>
+      <h2 style="margin:6px 0 4px;">${title}</h2>
+      <p class="muted">${sub}</p>
+      <div class="btnrow" style="justify-content:center;"><button class="primary" id="mock-next">${label||'Start'}</button></div>
+    </div>`;
+  document.getElementById('mock-next').addEventListener('click', onNext);
+}
+function mockDone(){
+  mockMount.innerHTML = `
+    <div class="instruction-screen">
+      <div class="num">✓</div>
+      <h2 style="margin:6px 0 4px;">Full mock complete</h2>
+      <p class="muted">You ran all three segments back-to-back, at real assessment timing. Run it again closer to test day.</p>
+      <div class="btnrow" style="justify-content:center;"><button class="primary" id="mock-restart">Restart full mock</button></div>
+    </div>`;
+  document.getElementById('mock-restart').addEventListener('click', startMock);
+}
+function startMock(){
+  mockInstruction(
+    '1', 'Sentence Completion — 10 items, 25 seconds each.',
+    '01', ()=>{
+      buildSentenceModule('mock-card', { count:10, mock:true, onComplete: stage2 });
+    }, 'Start Sentence Completion'
+  );
+}
+function stage2(){
+  mockInstruction(
+    '2', 'Passage Recall — 2 passages, 30s read / 90s write each.',
+    '02', ()=>{
+      buildPassageModule('mock-card', { passages: shuffle(PASSAGES).slice(0,2), mock:true, onComplete: stage3 });
+    }, 'Start Passage Recall'
+  );
+}
+function stage3(){
+  mockInstruction(
+    '3', 'Email Writing — 1 prompt, 9 minutes.',
+    '03', ()=>{
+      buildEmailModule('mock-card', { emails:[EMAILS[0]], mock:true, onComplete: mockDone });
+    }, 'Start Email Writing'
+  );
+}
+startMock();
+</script>
+</body>
+</html>
