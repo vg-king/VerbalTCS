@@ -124,6 +124,36 @@
   .instruction-screen{text-align:center;padding:40px 20px;}
   .instruction-screen .num{font-family:'Fraunces',serif;font-size:44px;color:var(--sage);font-weight:700;}
   .stage-note{font-size:13px;color:var(--mute);margin-top:4px;}
+
+  /* AI Settings Bar */
+  .ai-settings{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-bottom:22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .ai-settings label{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;}
+  .ai-settings input[type=password]{flex:1;min-width:200px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;background:#fff;}
+  .ai-settings input[type=password]:focus{outline:none;border-color:var(--ink);}
+  .ai-settings .ai-save{font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;color:#fff;background:var(--sage);border:none;border-radius:8px;padding:8px 16px;cursor:pointer;transition:background .15s;}
+  .ai-settings .ai-save:hover{background:var(--ink);}
+  .ai-settings .ai-status{font-size:12px;color:var(--sage);font-weight:500;}
+  .ai-settings .ai-status.none{color:var(--coral);}
+
+  /* AI Result Card */
+  .ai-result{background:var(--sage-l);border:1px solid var(--sage);border-radius:12px;padding:18px 20px;margin-top:16px;animation:fade .25s ease;}
+  .ai-result h4{margin:0 0 10px;font-size:14px;color:var(--ink);font-family:'Fraunces',serif;}
+  .ai-score{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .ai-score .score-num{font-family:'Fraunces',serif;font-size:36px;font-weight:700;color:var(--ink);}
+  .ai-score .score-label{font-size:13px;color:var(--mute);}
+  .ai-detail{font-size:13.5px;line-height:1.6;color:var(--text);margin:6px 0;}
+  .ai-detail b{color:var(--ink);}
+  .ai-loading{color:var(--mute);font-size:13.5px;font-style:italic;padding:12px 0;}
+  .ai-error{color:var(--coral);font-size:13.5px;padding:12px 0;}
+  .scab-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+  .scab-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;}
+  .scab-item .check{color:var(--sage);font-weight:700;font-size:15px;}
+  .scab-item .cross{color:var(--coral);font-weight:700;font-size:15px;}
+  @media(max-width:500px){.scab-grid{grid-template-columns:1fr;}}
+
+  button.ai-btn{font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;color:var(--ink);background:var(--sage-l);border:1.5px solid var(--sage);border-radius:10px;padding:10px 18px;cursor:pointer;transition:all .15s;}
+  button.ai-btn:hover{background:var(--sage);color:#fff;}
+  button.ai-btn:disabled{opacity:.5;cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -134,6 +164,14 @@
     <h1>Verbal Ability — PYQ Practice Lab</h1>
     <p>Questions modelled on actual TCS NQT 2026 verbal recordings. Same timing as the real assessment — practice each segment alone, or run the Full Mock end-to-end.</p>
   </header>
+
+  <!-- AI KEY SETTINGS -->
+  <div class="ai-settings" id="ai-settings">
+    <label for="ai-key-input">🔑 Gemini API Key:</label>
+    <input type="password" id="ai-key-input" placeholder="Paste your free key from aistudio.google.com/apikey">
+    <button class="ai-save" id="ai-key-save">Save</button>
+    <span class="ai-status" id="ai-key-status"></span>
+  </div>
 
   <nav class="tabs">
     <button data-tab="sentence" class="active">Sentence Completion</button>
@@ -165,6 +203,61 @@
 </div>
 
 <script>
+/* ---------------- AI KEY MANAGEMENT ---------------- */
+(function initAIKey(){
+  const input = document.getElementById('ai-key-input');
+  const saveBtn = document.getElementById('ai-key-save');
+  const status = document.getElementById('ai-key-status');
+  // Pre-fill if no key saved yet
+  if(!localStorage.getItem('gemini_api_key')){
+    localStorage.setItem('gemini_api_key', 'AIzaSyByk77uJu4ca-4kZXe4Md63kyMWpEIJ8ZI');
+  }
+  const stored = localStorage.getItem('gemini_api_key');
+  if(stored){
+    input.value = stored;
+    status.textContent = '✓ Key saved';
+    status.className = 'ai-status';
+  } else {
+    status.textContent = 'No key saved';
+    status.className = 'ai-status none';
+  }
+  saveBtn.addEventListener('click', ()=>{
+    const key = input.value.trim();
+    if(key){
+      localStorage.setItem('gemini_api_key', key);
+      status.textContent = '✓ Key saved';
+      status.className = 'ai-status';
+    } else {
+      localStorage.removeItem('gemini_api_key');
+      status.textContent = 'No key saved';
+      status.className = 'ai-status none';
+    }
+  });
+})();
+
+function getGeminiKey(){ return localStorage.getItem('gemini_api_key') || ''; }
+
+async function callGemini(promptText){
+  const key = getGeminiKey();
+  if(!key) throw new Error('NO_KEY');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
+  const res = await fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ contents:[{ parts:[{ text: promptText }] }] })
+  });
+  if(res.status === 429) throw new Error('RATE_LIMIT');
+  if(!res.ok){
+    const errData = await res.json().catch(()=>({}));
+    throw new Error(errData?.error?.message || `API error ${res.status}`);
+  }
+  const data = await res.json();
+  let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  // Strip markdown code fences
+  raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/,'').trim();
+  return JSON.parse(raw);
+}
+
 /* ---------------- DATA BANKS ---------------- */
 const SENTENCES = [
   {text:"______ leaving the office, please switch off all the lights.", answer:"Before"},
@@ -460,6 +553,7 @@ function buildPassageModule(mountId, opts){
     const p = list[idx];
     const inputEl = document.getElementById('pr-input');
     const mine = inputEl ? inputEl.value.trim() : '';
+    const hasKey = !!getGeminiKey();
     mount.innerHTML = `
       <div class="progress-tag">Passage ${idx+1} of ${list.length} · Self-check</div>
       <div class="compare">
@@ -473,8 +567,40 @@ function buildPassageModule(mountId, opts){
         <div class="anchor"><b>HOW</b><span>${p.how}</span></div>
       </div>
       <div class="btnrow">
+        <button class="ai-btn" id="pr-ai" ${!hasKey ? 'disabled' : ''}>✨ Check with AI</button>
         <button class="primary" id="pr-next">${idx < list.length-1 ? 'Next passage' : (opts.mock ? 'Continue to Email Writing' : 'Restart set')}</button>
-      </div>`;
+      </div>
+      ${!hasKey ? '<p class="muted" style="font-size:12.5px;margin-top:8px;">Add your free Gemini API key above to enable AI scoring</p>' : ''}
+      <div id="pr-ai-result"></div>`;
+
+    document.getElementById('pr-ai').addEventListener('click', async ()=>{
+      const resultDiv = document.getElementById('pr-ai-result');
+      const aiBtn = document.getElementById('pr-ai');
+      if(!mine){ resultDiv.innerHTML = '<p class="ai-error">Nothing was written — write a reconstruction first.</p>'; return; }
+      aiBtn.disabled = true;
+      resultDiv.innerHTML = '<p class="ai-loading">✨ Checking with AI…</p>';
+      const prompt = `You are evaluating a TCS NQT Passage Recall answer. Original passage: ${p.text}. Candidate's reconstruction: ${mine}. Score out of 10 based on: whether the main idea is captured, whether key facts/names/numbers are retained, and whether it's in the candidate's own words (not copied). Respond ONLY in this exact JSON format, no markdown, no extra text: {"score": number, "strengths": "short sentence", "missed": "short sentence naming what was missed", "verdict": "one line"}`;
+      try {
+        const r = await callGemini(prompt);
+        resultDiv.innerHTML = `
+          <div class="ai-result">
+            <h4>✨ AI Evaluation</h4>
+            <div class="ai-score">
+              <span class="score-num">${r.score}</span>
+              <span class="score-label">out of 10</span>
+            </div>
+            <p class="ai-detail"><b>Strengths:</b> ${r.strengths}</p>
+            <p class="ai-detail"><b>Missed:</b> ${r.missed}</p>
+            <p class="ai-detail"><b>Verdict:</b> ${r.verdict}</p>
+          </div>`;
+      } catch(err){
+        if(err.message === 'NO_KEY') resultDiv.innerHTML = '<p class="ai-error">No API key found. Save your Gemini key at the top of the page.</p>';
+        else if(err.message === 'RATE_LIMIT') resultDiv.innerHTML = '<p class="ai-error">Rate limit hit — wait a few seconds and try again.</p>';
+        else resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
+        aiBtn.disabled = false;
+      }
+    });
+
     document.getElementById('pr-next').addEventListener('click', ()=>{
       if(idx < list.length-1){ idx++; renderRead(); return; }
       if(opts.mock){ if(opts.onComplete) opts.onComplete(); return; }
@@ -542,6 +668,7 @@ function buildEmailModule(mountId, opts){
     const e = list[chosen];
     const inputEl = document.getElementById('em-input');
     const mine = inputEl ? inputEl.value.trim() : '';
+    const hasKey = !!getGeminiKey();
     mount.innerHTML = `
       <div class="progress-tag">Self-check</div>
       <div class="compare">
@@ -555,7 +682,49 @@ function buildEmailModule(mountId, opts){
         <li>Polite Bow-out and sign-off</li>
         <li>At least 100 words, complete sentences</li>
       </ul>
-      <div class="btnrow"><button class="primary" id="em-restart">${opts.mock ? 'Finish mock' : 'Try another prompt'}</button></div>`;
+      <div class="btnrow">
+        <button class="ai-btn" id="em-ai" ${!hasKey ? 'disabled' : ''}>✨ Check with AI</button>
+        <button class="primary" id="em-restart">${opts.mock ? 'Finish mock' : 'Try another prompt'}</button>
+      </div>
+      ${!hasKey ? '<p class="muted" style="font-size:12.5px;margin-top:8px;">Add your free Gemini API key above to enable AI scoring</p>' : ''}
+      <div id="em-ai-result"></div>`;
+
+    document.getElementById('em-ai').addEventListener('click', async ()=>{
+      const resultDiv = document.getElementById('em-ai-result');
+      const aiBtn = document.getElementById('em-ai');
+      if(!mine){ resultDiv.innerHTML = '<p class="ai-error">Nothing was written — write an email first.</p>'; return; }
+      aiBtn.disabled = true;
+      resultDiv.innerHTML = '<p class="ai-loading">✨ Checking with AI…</p>';
+      const prompt = `You are evaluating a TCS NQT professional email writing answer. Scenario: ${e.prompt}. Candidate's email: ${mine}. Score out of 10 based on the SCAB structure: Situation acknowledged, Context given in 2-3 lines, a clear single Ask, a polite Bow-out/sign-off, minimum 100 words, and professional tone/grammar. Respond ONLY in this exact JSON format, no markdown, no extra text: {"score": number, "scab_check": {"situation": true, "context": true, "ask": true, "bow_out": true}, "feedback": "2-3 sentences of specific improvement advice"}`;
+      try {
+        const r = await callGemini(prompt);
+        const sc = r.scab_check || {};
+        const scabItems = [
+          {label:'Situation', ok: sc.situation},
+          {label:'Context', ok: sc.context},
+          {label:'Ask', ok: sc.ask},
+          {label:'Bow-out', ok: sc.bow_out}
+        ];
+        resultDiv.innerHTML = `
+          <div class="ai-result">
+            <h4>✨ AI Evaluation</h4>
+            <div class="ai-score">
+              <span class="score-num">${r.score}</span>
+              <span class="score-label">out of 10</span>
+            </div>
+            <div class="scab-grid">
+              ${scabItems.map(s => `<div class="scab-item"><span class="${s.ok ? 'check' : 'cross'}">${s.ok ? '✓' : '✗'}</span>${s.label}</div>`).join('')}
+            </div>
+            <p class="ai-detail"><b>Feedback:</b> ${r.feedback}</p>
+          </div>`;
+      } catch(err){
+        if(err.message === 'NO_KEY') resultDiv.innerHTML = '<p class="ai-error">No API key found. Save your Gemini key at the top of the page.</p>';
+        else if(err.message === 'RATE_LIMIT') resultDiv.innerHTML = '<p class="ai-error">Rate limit hit — wait a few seconds and try again.</p>';
+        else resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
+        aiBtn.disabled = false;
+      }
+    });
+
     document.getElementById('em-restart').addEventListener('click', ()=>{
       if(opts.mock){ if(opts.onComplete) opts.onComplete(); return; }
       renderPicker();
