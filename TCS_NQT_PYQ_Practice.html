@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TCS NQT Verbal — PYQ Practice Lab</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231B4332'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' font-family='Arial, sans-serif' font-size='30' font-weight='700' fill='%23ffffff'%3EV%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -189,39 +190,74 @@
 </div>
 
 <script>
-/* ---------------- AI KEY (hardcoded) ---------------- */
-const GEMINI_API_KEY = '';
-function getGeminiKey(){
-  const storedKey = localStorage.getItem('gemini_api_key');
-  if(storedKey) return storedKey;
-  const enteredKey = window.prompt('Enter your Gemini API key:');
-  if(enteredKey && enteredKey.trim()){
-    const key = enteredKey.trim();
-    localStorage.setItem('gemini_api_key', key);
-    return key;
-  }
-  return GEMINI_API_KEY;
+function normalizeWords(text){
+  return (text || '').toLowerCase().match(/[a-z0-9']+/g) || [];
 }
 
-async function callGemini(promptText){
-  const key = getGeminiKey();
-  if(!key) throw new Error('NO_KEY');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-latest:generateContent?key=${key}`;
-  const res = await fetch(url, {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ contents:[{ parts:[{ text: promptText }] }] })
-  });
-  if(!res.ok){
-    const errData = await res.json().catch(()=>({}));
-    const apiMsg = errData?.error?.message || `API error (HTTP ${res.status})`;
-    throw new Error(apiMsg);
+function wordFrequency(text){
+  const freq = new Map();
+  for(const word of normalizeWords(text)){
+    freq.set(word, (freq.get(word) || 0) + 1);
   }
-  const data = await res.json();
-  let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  // Strip markdown code fences
-  raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/,'').trim();
-  return JSON.parse(raw);
+  return freq;
+}
+
+function topKeywords(text, limit, minLength = 4){
+  const common = new Set(['that','this','with','from','have','your','will','what','when','where','there','their','about','into','would','could','should','please','because','after','before','while','whereas','these','those','been','were','they','them','then','than','some','more','only','very','also','such','who','whom','which','over','under','into']);
+  const freq = wordFrequency(text);
+  return [...freq.entries()]
+    .filter(([word]) => word.length >= minLength && !common.has(word))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([word]) => word);
+}
+
+function scoreOverlap(source, candidate, limit = 6){
+  const keywords = topKeywords(source, limit);
+  if(!keywords.length) return 0;
+  const normalizedCandidate = new Set(normalizeWords(candidate));
+  const hits = keywords.filter(word => normalizedCandidate.has(word)).length;
+  return Math.round((hits / keywords.length) * 10);
+}
+
+function evaluatePassageRecall(passageText, answerText){
+  const keywords = topKeywords(passageText, 8);
+  const answerWords = normalizeWords(answerText);
+  const answerSet = new Set(answerWords);
+  const hits = keywords.filter(word => answerSet.has(word));
+  const score = Math.max(1, Math.min(10, Math.round(2 + (hits.length / Math.max(1, keywords.length)) * 7 + Math.min(answerWords.length / 40, 1))));
+  const strengths = hits.length ? `Covers ${hits.slice(0, 3).join(', ')}.` : 'Shows an attempt to capture the passage.';
+  const missed = keywords.length ? `Missed some core details such as ${keywords.filter(word => !answerSet.has(word)).slice(0, 3).join(', ')}.` : 'Could include more of the passage details.';
+  const verdict = score >= 8 ? 'Strong recall with most of the main idea preserved.' : score >= 5 ? 'Partially correct, but several key details are missing.' : 'Too brief or off-target; expand the main idea and key facts.';
+  return { score, strengths, missed, verdict };
+}
+
+function evaluateEmailWriting(emailText){
+  const words = normalizeWords(emailText);
+  const lower = emailText.toLowerCase();
+  const score = Math.max(1, Math.min(10,
+    Math.round(
+      (words.length >= 100 ? 3 : words.length / 35) +
+      (/(dear|hello|hi)\b/.test(lower) ? 2 : 0) +
+      (/(regards|sincerely|thank you|thanks|yours faithfully|yours sincerely)/.test(lower) ? 2 : 0) +
+      (/\b(i would like|request|please|kindly|could you|would you)\b/.test(lower) ? 2 : 0) +
+      (/[.!?]/.test(emailText) ? 1 : 0)
+    )
+  ));
+  const scab_check = {
+    situation: /\b(i am writing|regarding|about|with reference to|this is to|i hope|i would like to inform)\b/.test(lower),
+    context: words.length >= 35,
+    ask: /\b(please|kindly|request|would you|could you|ask|need)\b/.test(lower),
+    bow_out: /\b(regards|sincerely|thank you|thanks|yours faithfully|yours sincerely)\b/.test(lower)
+  };
+  const feedbackParts = [];
+  if(!scab_check.situation) feedbackParts.push('Open with a clearer situation sentence.');
+  if(!scab_check.context) feedbackParts.push('Add a little more context before making the request.');
+  if(!scab_check.ask) feedbackParts.push('State one direct ask using polite language.');
+  if(!scab_check.bow_out) feedbackParts.push('Finish with a proper sign-off.');
+  if(words.length < 100) feedbackParts.push('Expand to at least 100 words.');
+  if(!feedbackParts.length) feedbackParts.push('The structure is clear and the tone is professional.');
+  return { score, scab_check, feedback: feedbackParts.join(' ') };
 }
 
 /* ---------------- DATA BANKS ---------------- */
@@ -545,7 +581,7 @@ function buildPassageModule(mountId, opts){
       resultDiv.innerHTML = '<p class="ai-loading">✨ Checking with AI…</p>';
       const prompt = `You are evaluating a TCS NQT Passage Recall answer. Original passage: ${p.text}. Candidate's reconstruction: ${mine}. Score out of 10 based on: whether the main idea is captured, whether key facts/names/numbers are retained, and whether it's in the candidate's own words (not copied). Respond ONLY in this exact JSON format, no markdown, no extra text: {"score": number, "strengths": "short sentence", "missed": "short sentence naming what was missed", "verdict": "one line"}`;
       try {
-        const r = await callGemini(prompt);
+        const r = evaluatePassageRecall(p.text, mine);
         resultDiv.innerHTML = `
           <div class="ai-result">
             <h4>✨ AI Evaluation</h4>
@@ -558,14 +594,7 @@ function buildPassageModule(mountId, opts){
             <p class="ai-detail"><b>Verdict:</b> ${r.verdict}</p>
           </div>`;
       } catch(err){
-        if(err.message === 'NO_KEY') {
-          resultDiv.innerHTML = '<p class="ai-error">No API key entered. Click check again to enter your key.</p>';
-        } else {
-          if(err.message.toLowerCase().includes('key') || err.message.toLowerCase().includes('quota') || err.message.toLowerCase().includes('unauthorized') || err.message.toLowerCase().includes('not valid')) {
-            localStorage.removeItem('gemini_api_key');
-          }
-          resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
-        }
+        resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
         aiBtn.disabled = false;
       }
     });
@@ -664,7 +693,7 @@ function buildEmailModule(mountId, opts){
       resultDiv.innerHTML = '<p class="ai-loading">✨ Checking with AI…</p>';
       const prompt = `You are evaluating a TCS NQT professional email writing answer. Scenario: ${e.prompt}. Candidate's email: ${mine}. Score out of 10 based on the SCAB structure: Situation acknowledged, Context given in 2-3 lines, a clear single Ask, a polite Bow-out/sign-off, minimum 100 words, and professional tone/grammar. Respond ONLY in this exact JSON format, no markdown, no extra text: {"score": number, "scab_check": {"situation": true, "context": true, "ask": true, "bow_out": true}, "feedback": "2-3 sentences of specific improvement advice"}`;
       try {
-        const r = await callGemini(prompt);
+        const r = evaluateEmailWriting(mine);
         const sc = r.scab_check || {};
         const scabItems = [
           {label:'Situation', ok: sc.situation},
@@ -685,14 +714,7 @@ function buildEmailModule(mountId, opts){
             <p class="ai-detail"><b>Feedback:</b> ${r.feedback}</p>
           </div>`;
       } catch(err){
-        if(err.message === 'NO_KEY') {
-          resultDiv.innerHTML = '<p class="ai-error">No API key entered. Click check again to enter your key.</p>';
-        } else {
-          if(err.message.toLowerCase().includes('key') || err.message.toLowerCase().includes('quota') || err.message.toLowerCase().includes('unauthorized') || err.message.toLowerCase().includes('not valid')) {
-            localStorage.removeItem('gemini_api_key');
-          }
-          resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
-        }
+        resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
         aiBtn.disabled = false;
       }
     });
