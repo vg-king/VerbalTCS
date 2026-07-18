@@ -125,15 +125,7 @@
   .instruction-screen .num{font-family:'Fraunces',serif;font-size:44px;color:var(--sage);font-weight:700;}
   .stage-note{font-size:13px;color:var(--mute);margin-top:4px;}
 
-  /* AI Settings Bar */
-  .ai-settings{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-bottom:22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-  .ai-settings label{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;}
-  .ai-settings input[type=password]{flex:1;min-width:200px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;background:#fff;}
-  .ai-settings input[type=password]:focus{outline:none;border-color:var(--ink);}
-  .ai-settings .ai-save{font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;color:#fff;background:var(--sage);border:none;border-radius:8px;padding:8px 16px;cursor:pointer;transition:background .15s;}
-  .ai-settings .ai-save:hover{background:var(--ink);}
-  .ai-settings .ai-status{font-size:12px;color:var(--sage);font-weight:500;}
-  .ai-settings .ai-status.none{color:var(--coral);}
+
 
   /* AI Result Card */
   .ai-result{background:var(--sage-l);border:1px solid var(--sage);border-radius:12px;padding:18px 20px;margin-top:16px;animation:fade .25s ease;}
@@ -165,13 +157,7 @@
     <p>Questions modelled on actual TCS NQT 2026 verbal recordings. Same timing as the real assessment — practice each segment alone, or run the Full Mock end-to-end.</p>
   </header>
 
-  <!-- AI KEY SETTINGS -->
-  <div class="ai-settings" id="ai-settings">
-    <label for="ai-key-input">🔑 Gemini API Key:</label>
-    <input type="password" id="ai-key-input" placeholder="Paste your free key from aistudio.google.com/apikey">
-    <button class="ai-save" id="ai-key-save">Save</button>
-    <span class="ai-status" id="ai-key-status"></span>
-  </div>
+
 
   <nav class="tabs">
     <button data-tab="sentence" class="active">Sentence Completion</button>
@@ -203,53 +189,33 @@
 </div>
 
 <script>
-/* ---------------- AI KEY MANAGEMENT ---------------- */
-(function initAIKey(){
-  const input = document.getElementById('ai-key-input');
-  const saveBtn = document.getElementById('ai-key-save');
-  const status = document.getElementById('ai-key-status');
-  // Pre-fill if no key saved yet
-  if(!localStorage.getItem('gemini_api_key')){
-    localStorage.setItem('gemini_api_key', 'AIzaSyByk77uJu4ca-4kZXe4Md63kyMWpEIJ8ZI');
+/* ---------------- AI KEY (hardcoded) ---------------- */
+const GEMINI_API_KEY = '';
+function getGeminiKey(){
+  const storedKey = localStorage.getItem('gemini_api_key');
+  if(storedKey) return storedKey;
+  const enteredKey = window.prompt('Enter your Gemini API key:');
+  if(enteredKey && enteredKey.trim()){
+    const key = enteredKey.trim();
+    localStorage.setItem('gemini_api_key', key);
+    return key;
   }
-  const stored = localStorage.getItem('gemini_api_key');
-  if(stored){
-    input.value = stored;
-    status.textContent = '✓ Key saved';
-    status.className = 'ai-status';
-  } else {
-    status.textContent = 'No key saved';
-    status.className = 'ai-status none';
-  }
-  saveBtn.addEventListener('click', ()=>{
-    const key = input.value.trim();
-    if(key){
-      localStorage.setItem('gemini_api_key', key);
-      status.textContent = '✓ Key saved';
-      status.className = 'ai-status';
-    } else {
-      localStorage.removeItem('gemini_api_key');
-      status.textContent = 'No key saved';
-      status.className = 'ai-status none';
-    }
-  });
-})();
-
-function getGeminiKey(){ return localStorage.getItem('gemini_api_key') || ''; }
+  return GEMINI_API_KEY;
+}
 
 async function callGemini(promptText){
   const key = getGeminiKey();
   if(!key) throw new Error('NO_KEY');
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-latest:generateContent?key=${key}`;
   const res = await fetch(url, {
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ contents:[{ parts:[{ text: promptText }] }] })
   });
-  if(res.status === 429) throw new Error('RATE_LIMIT');
   if(!res.ok){
     const errData = await res.json().catch(()=>({}));
-    throw new Error(errData?.error?.message || `API error ${res.status}`);
+    const apiMsg = errData?.error?.message || `API error (HTTP ${res.status})`;
+    throw new Error(apiMsg);
   }
   const data = await res.json();
   let raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -553,7 +519,6 @@ function buildPassageModule(mountId, opts){
     const p = list[idx];
     const inputEl = document.getElementById('pr-input');
     const mine = inputEl ? inputEl.value.trim() : '';
-    const hasKey = !!getGeminiKey();
     mount.innerHTML = `
       <div class="progress-tag">Passage ${idx+1} of ${list.length} · Self-check</div>
       <div class="compare">
@@ -567,10 +532,9 @@ function buildPassageModule(mountId, opts){
         <div class="anchor"><b>HOW</b><span>${p.how}</span></div>
       </div>
       <div class="btnrow">
-        <button class="ai-btn" id="pr-ai" ${!hasKey ? 'disabled' : ''}>✨ Check with AI</button>
+        <button class="ai-btn" id="pr-ai">✨ Check with AI</button>
         <button class="primary" id="pr-next">${idx < list.length-1 ? 'Next passage' : (opts.mock ? 'Continue to Email Writing' : 'Restart set')}</button>
       </div>
-      ${!hasKey ? '<p class="muted" style="font-size:12.5px;margin-top:8px;">Add your free Gemini API key above to enable AI scoring</p>' : ''}
       <div id="pr-ai-result"></div>`;
 
     document.getElementById('pr-ai').addEventListener('click', async ()=>{
@@ -594,9 +558,14 @@ function buildPassageModule(mountId, opts){
             <p class="ai-detail"><b>Verdict:</b> ${r.verdict}</p>
           </div>`;
       } catch(err){
-        if(err.message === 'NO_KEY') resultDiv.innerHTML = '<p class="ai-error">No API key found. Save your Gemini key at the top of the page.</p>';
-        else if(err.message === 'RATE_LIMIT') resultDiv.innerHTML = '<p class="ai-error">Rate limit hit — wait a few seconds and try again.</p>';
-        else resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
+        if(err.message === 'NO_KEY') {
+          resultDiv.innerHTML = '<p class="ai-error">No API key entered. Click check again to enter your key.</p>';
+        } else {
+          if(err.message.toLowerCase().includes('key') || err.message.toLowerCase().includes('quota') || err.message.toLowerCase().includes('unauthorized') || err.message.toLowerCase().includes('not valid')) {
+            localStorage.removeItem('gemini_api_key');
+          }
+          resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
+        }
         aiBtn.disabled = false;
       }
     });
@@ -668,7 +637,6 @@ function buildEmailModule(mountId, opts){
     const e = list[chosen];
     const inputEl = document.getElementById('em-input');
     const mine = inputEl ? inputEl.value.trim() : '';
-    const hasKey = !!getGeminiKey();
     mount.innerHTML = `
       <div class="progress-tag">Self-check</div>
       <div class="compare">
@@ -683,10 +651,9 @@ function buildEmailModule(mountId, opts){
         <li>At least 100 words, complete sentences</li>
       </ul>
       <div class="btnrow">
-        <button class="ai-btn" id="em-ai" ${!hasKey ? 'disabled' : ''}>✨ Check with AI</button>
+        <button class="ai-btn" id="em-ai">✨ Check with AI</button>
         <button class="primary" id="em-restart">${opts.mock ? 'Finish mock' : 'Try another prompt'}</button>
       </div>
-      ${!hasKey ? '<p class="muted" style="font-size:12.5px;margin-top:8px;">Add your free Gemini API key above to enable AI scoring</p>' : ''}
       <div id="em-ai-result"></div>`;
 
     document.getElementById('em-ai').addEventListener('click', async ()=>{
@@ -718,9 +685,14 @@ function buildEmailModule(mountId, opts){
             <p class="ai-detail"><b>Feedback:</b> ${r.feedback}</p>
           </div>`;
       } catch(err){
-        if(err.message === 'NO_KEY') resultDiv.innerHTML = '<p class="ai-error">No API key found. Save your Gemini key at the top of the page.</p>';
-        else if(err.message === 'RATE_LIMIT') resultDiv.innerHTML = '<p class="ai-error">Rate limit hit — wait a few seconds and try again.</p>';
-        else resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
+        if(err.message === 'NO_KEY') {
+          resultDiv.innerHTML = '<p class="ai-error">No API key entered. Click check again to enter your key.</p>';
+        } else {
+          if(err.message.toLowerCase().includes('key') || err.message.toLowerCase().includes('quota') || err.message.toLowerCase().includes('unauthorized') || err.message.toLowerCase().includes('not valid')) {
+            localStorage.removeItem('gemini_api_key');
+          }
+          resultDiv.innerHTML = `<p class="ai-error">AI check failed: ${err.message}</p>`;
+        }
         aiBtn.disabled = false;
       }
     });
